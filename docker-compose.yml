@@ -1,0 +1,24 @@
+# Local stack: the API plus PostgreSQL 16 with pgvector.
+# Run: docker compose up --build   then open http://localhost:19017/docs
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: orch
+      POSTGRES_PASSWORD: orch-local
+      POSTGRES_DB: orch
+    ports: ["25017:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orch -d orch"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: .
+    environment:
+      ORCH_DATABASE_URL: postgresql://orch:orch-local@postgres:5432/orch
+      ORCH_MODEL_PROVIDER: offline
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports: ["19017:8000"]
