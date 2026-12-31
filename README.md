@@ -34,12 +34,36 @@ pip install -e ".[test]"
 python -m pytest -q tests/unit --cov=app --cov-report=term
 ```
 
-Compose stack (API plus pgvector):
+Compose stack (API, PostgreSQL with pgvector, and the React UI):
 
 ```bash
 docker compose up --build
-open http://localhost:19017/docs
+open http://localhost:18017        # UI
+open http://localhost:19017/docs   # Swagger UI
 ```
+
+## UI
+
+The React console is in `ui/` (Vite, React 18, TypeScript). It runs in compose on **port 18017** and
+proxies `/v1`, `/health`, `/openapi.json` and `/docs` to the API on 19017. Without Docker:
+
+```bash
+cd ui && npm ci
+npm test          # vitest, offline, no backend needed
+npm run build
+npm run dev       # http://localhost:18017, API proxied to localhost:19017
+```
+
+Left menu, in order:
+
+- **Overview**: the research flow as an animated SVG, status cards (API readiness, templates, pending approvals).
+- **API reference**: every operation from `/openapi.json` with method, path, summary, tags, models and status codes, plus a link to Swagger UI.
+- **Knowledge Base**: Term glossary (23 terms with their location in the code), About this Project (purpose,
+  implemented, not exercised, PRD acceptance criteria with status), Tools & Frameworks (versions from
+  pyproject.toml and package.json), and Code explainer (file layout and request flow with code excerpts).
+- **Check My Understanding** (bottom of the menu): 10 multiple-choice questions with explanations.
+
+The animations use CSS and are turned off by `prefers-reduced-motion`. No external images or CDNs are used.
 
 Try it:
 
@@ -97,6 +121,8 @@ Errors use `{"code", "message"}`.
 
 ## Tests
 
+UI tests (`ui/`, vitest, offline): **25 passed, 0 failed**; `npm run build` passes.
+
 Unit tests: **98 passed, 0 failed**. Coverage of `app/`: **99%** (line, `pytest-cov`).
 Measured with `python -m pytest -q -p no:cacheprovider tests/unit --cov=app --cov-report=term`.
 The PostgreSQL, DynamoDB and Bedrock classes are marked `pragma: no cover`. The remaining uncovered lines are
@@ -151,3 +177,25 @@ the Bedrock branch in `build_model`, the MCP `__main__` entry point and one earl
 
 10. **What would change for production?**
     Use PostgreSQL or DynamoDB with atomic decisions, put the gateway in front of the API for real identity, run Bedrock behind the model adapter, and add live tests and dashboards (not built here).
+
+## Screenshots
+
+UI pages, captured from the running compose stack with headless Chrome:
+
+![Overview](docs/screenshots/ui-overview.png)
+
+![API reference](docs/screenshots/ui-api-reference.png)
+
+![Term glossary](docs/screenshots/ui-kb-glossary.png)
+
+![About this Project](docs/screenshots/ui-kb-about.png)
+
+![Code explainer](docs/screenshots/ui-kb-code.png)
+
+![Check My Understanding](docs/screenshots/ui-check-my-understanding.png)
+
+**Compose verification (31 Dec 2026):** `docker compose up --build` started the API and PostgreSQL containers, and `GET http://localhost:19017/health/live` returned HTTP 200. Statements elsewhere in this README that say the stack was not run describe the original build pass; this check ran afterwards.
+
+![Swagger UI](docs/screenshots/swagger.png)
+
+Swagger UI (`/docs`), captured from the running docker compose stack.
